@@ -19,14 +19,21 @@
   <meta property="og:image:height" content="900">
   <link rel="icon" href="images/kt.png">
   <link rel="preload" href="images/envelope.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="paper.css">
-  <script>document.documentElement.className='js';try{if(!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('kt.opened')&&!navigator.connection?.saveData)document.documentElement.classList.add('first')}catch{}</script>
-  <script defer src="letter.js" onerror="document.documentElement.className=''"></script>
+  <link rel="stylesheet" href="paper.css?v=seal2">
+  <script>
+    document.documentElement.className = 'js';
+    if (!['#album','#letter','#paper'].includes(location.hash) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('first');
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    }
+  </script>
+  <script defer src="letter.js?v=seal2" onerror="document.documentElement.className=''"></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7.5 3v4m9-4v4M3 10h18M7 14h3m4 0h3M7 17.5h3"/></symbol>
-  <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7M3 18l7-6.5m11 6.5-7-6.5"/></symbol>
+  <symbol id="turn" viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1-.2 5M5 4v5h5"/></symbol>
+  <symbol id="flourish" viewBox="0 0 100 9"><path d="M1 7.5Q50 6.5 98 7.5Q94 6.5 89 1.5" fill="none" stroke-width="1"/></symbol>
+  <symbol id="diamond" viewBox="0 0 22 28"><path d="M11 1C10 10 8 12 1 14c7 2 9 4 10 13 1-9 3-11 10-13C14 12 12 10 11 1Z" stroke-width="1.2"/><path d="M11 9l2 5-2 5-2-5z" stroke="none" fill="currentColor"/></symbol>
   <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14m8-14v14"/></symbol>
   <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></symbol>
   <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
@@ -40,20 +47,28 @@
       <div id="frame" aria-label="开信见钻戒，左右拖动可以回看开场" role="group">
         <img class="still" fetchpriority="high" src="images/cover.webp" alt="梁可馨和张涛牵手站在礼堂里，向你挥手">
         <img class="sealed" src="images/envelope.webp" alt="" aria-hidden="true">
-        <video id="film" aria-label="打开火漆信封，钻戒框住我们牵手的瞬间" muted playsinline webkit-playsinline x5-playsinline preload="none" poster="images/envelope.webp" src="opening.mp4" disablepictureinpicture></video>
+        <video id="film" aria-label="打开火漆信封，钻戒框住我们牵手的瞬间" muted playsinline webkit-playsinline x5-playsinline preload="metadata" poster="images/envelope.webp" src="opening.mp4" disablepictureinpicture></video>
         <button id="unseal" hidden>轻触开信</button>
+        <button id="replay" class="requires-js" title="重播开场">
+          <svg aria-hidden="true" viewBox="0 0 36 36">
+            <circle class="track" cx="18" cy="18" r="16"/>
+            <circle class="elapsed" cx="18" cy="18" r="16" pathLength="100"/>
+            <use href="#turn" x="7" y="7" width="22" height="22"/>
+          </svg>
+          <span class="visually-hidden">重播开场</span>
+        </button>
         <button id="skip" hidden>跳过</button>
         <span id="progress" aria-hidden="true"></span>
       </div>
     </div>
     <div class="paper" id="paper">
       <div class="actions requires-js">
-        <button data-open="venue"><svg><use href="#cal"/></svg>婚宴详情</button>
-        <button data-open="reply" class="primary"><svg><use href="#mail"/></svg>写回信</button>
+        <button data-open="venue" aria-haspopup="dialog"><span>婚宴详情<svg aria-hidden="true"><use href="#flourish"/></svg></span></button>
+        <a href="#letter" class="seal-link" aria-label="读给你的信"><img alt="" src="images/wax.webp"><svg aria-hidden="true"><use href="#down"/></svg></a>
+        <svg aria-hidden="true" class="dividing"><use href="#diamond"/></svg>
+        <button data-open="reply" aria-haspopup="dialog"><span>写下回信<svg aria-hidden="true"><use href="#flourish"/></svg></span></button>
       </div>
       <nav class="links" aria-label="浏览请柬">
-        <button id="replay" class="requires-js"><svg><use href="#play"/></svg><span>重播开场</span></button>
-        <a href="#letter" class="read-link">给你的信<svg><use href="#down"/></svg></a>
         <a href="#album" class="album-link">翻看相册<svg><use href="#down"/></svg></a>
       </nav>
       <article id="letter">
@@ -83,8 +98,9 @@
       <p>星期六　·　广元兰欧酒店</p>
       <img src="images/signed.webp" alt="Kexin & Tao" class="signed">
       <div class="actions requires-js">
-        <button data-open="venue"><svg><use href="#cal"/></svg>婚宴详情</button>
-        <button data-open="reply" class="primary"><svg><use href="#mail"/></svg>写回信</button>
+        <button data-open="venue" aria-haspopup="dialog"><span>婚宴详情<svg aria-hidden="true"><use href="#flourish"/></svg></span></button>
+        <svg aria-hidden="true" class="dividing"><use href="#diamond"/></svg>
+        <button data-open="reply" aria-haspopup="dialog"><span>写下回信<svg aria-hidden="true"><use href="#flourish"/></svg></span></button>
       </div>
       <nav class="links"><a href="#top">回到封面<svg class="flip"><use href="#down"/></svg></a><button class="requires-js" id="share">分享请柬<svg><use href="#next"/></svg></button></nav>
       <p class="feedback" id="shared" role="status"></p>
@@ -100,8 +116,9 @@
   <p class="when">2027 年 2 月 20 日　星期六<br><strong>广元兰欧酒店</strong></p>
   <p class="note">开席时间和宴会厅确认后，<br>我们会再联系你。</p>
   <div class="actions">
-    <button id="copy-place">复制酒店名</button>
-    <a class="primary" id="calendar" download="婚礼-20270220.ics" href="wedding.ics">保存到日历</a>
+    <button id="copy-place"><span>复制酒店名<svg aria-hidden="true"><use href="#flourish"/></svg></span></button>
+    <svg aria-hidden="true" class="dividing"><use href="#diamond"/></svg>
+    <a class="primary" id="calendar" download="婚礼-20270220.ics" href="wedding.ics"><span>保存到日历<svg aria-hidden="true"><use href="#flourish"/></svg></span></a>
   </div>
   <p class="feedback" role="status"></p>
 </dialog>
@@ -119,7 +136,7 @@
     <label class="visually-hidden" for="message">回信内容，可修改</label>
     <textarea id="message" rows="3" maxlength="500"></textarea>
     <p class="note">可直接改写回信，复制后请在微信发给我们。</p>
-    <button type="submit" class="primary wide">复制回信</button>
+    <button type="submit" class="wide"><span>复制回信<svg aria-hidden="true"><use href="#flourish"/></svg></span></button>
     <p class="feedback" role="status"></p>
   </form>
 </dialog>

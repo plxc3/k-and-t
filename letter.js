@@ -4,35 +4,49 @@ const all = selector => document.querySelectorAll(selector);
 const frame = get('#frame'), film = get('#film'), skip = get('#skip');
 const replay = get('#replay'), unseal = get('#unseal'), root = document.documentElement;
 const pageURL = get('meta[property="og:url"]').content;
+const ring = replay.querySelector('.elapsed');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let version = 0, timer, tick, touch = null, waiting = false;
 function buttonLabel(label) {
-  replay.querySelector('span').textContent = label;
-  replay.querySelector('use').setAttribute('href', label === '暂停开场' ? '#pause' : '#play');
+  replay.title = replay.querySelector('span').textContent = label;
+  const icon = {'暂停开场':'#pause','重播开场':'#turn'}[label] || '#play';
+  replay.querySelector('use').setAttribute('href',icon);
 }
-let version = 0, timer, touch = null;
-
-function markSeen() {
-  try { sessionStorage.setItem('kt.opened','1'); } catch {}
+function drawProgress() {
+  const elapsed = film.currentTime;
+  const progress = film.duration ? elapsed / film.duration : 0;
+  ring.style.strokeDashoffset = String(100 - 100 * progress);
+  frame.classList.toggle('light', elapsed < 3.05);
+  if(!film.paused && !film.ended) tick = requestAnimationFrame(drawProgress);
 }
 function finish() {
   ++version;
+  waiting = false;
+  film.autoplay = false;
+  cancelAnimationFrame(tick);
   touch = null;
   clearTimeout(timer);
   film.pause();
   root.classList.remove('first');
-  frame.classList.remove('running','dragging');
+  frame.classList.remove('running','dragging','light');
+  ring.style.strokeDashoffset = '100';
   skip.hidden = unseal.hidden = true;
+  replay.hidden = false;
   buttonLabel('重播开场');
 }
 function playFilm(restart = true, auto = false) {
   clearTimeout(timer);
   const run = ++version;
-  film.muted = true;
+  waiting = false;
+  film.defaultMuted = film.muted = film.playsInline = true;
+  film.autoplay = auto;
+  cancelAnimationFrame(tick);
   if (restart && film.currentTime > 0) film.currentTime = 0;
   unseal.hidden = false;
   unseal.textContent = '';
   unseal.setAttribute('aria-label','打开请柬');
   skip.hidden = false;
-  buttonLabel('跳过开场');
+  replay.hidden = true;
   if (restart) root.classList.add('first');
   timer = setTimeout(() => {
     if(run !== version) return;
@@ -46,11 +60,14 @@ function playFilm(restart = true, auto = false) {
     frame.classList.add('running');
     buttonLabel('暂停开场');
     root.classList.remove('first');
-    markSeen();
+    film.autoplay = false;
+    replay.hidden = false;
+    drawProgress();
     timer = setTimeout(finish,16000);
   }).catch(err => {
     if (run !== version) return;
     clearTimeout(timer);
+    film.autoplay = false;
     if (auto && err.name === 'NotAllowedError') {
       unseal.textContent = '轻触开信';
       buttonLabel('播放开场');
@@ -60,7 +77,7 @@ function playFilm(restart = true, auto = false) {
     buttonLabel('播放开场');
   });
 }
-skip.onclick = () => { markSeen(); finish(); };
+skip.onclick = finish;
 unseal.onclick = () => playFilm();
 film.onended = finish;
 film.onerror = () => { finish(); buttonLabel('重试开场'); };
@@ -75,16 +92,25 @@ replay.onclick = () => {
     }
     return;
   }
-  if(!skip.hidden && unseal.textContent !== '轻触开信') return skip.click();
   window.scrollTo({top:0,behavior:'instant'});
   if (film.error) film.load();
   playFilm();
 };
-if (root.classList.contains('first')) playFilm(true,true);
-else {
-  buttonLabel('播放开场');
-  if(!navigator.connection?.saveData) film.preload = 'metadata';
+function enter() {
+  if (document.hidden) {waiting = true;return;}
+  film.preload = 'auto';
+  playFilm(true,true);
 }
+if (root.classList.contains('first')) enter();
+else buttonLabel('播放开场');
+// A restored history entry can reuse the page without executing the script again.
+window.addEventListener('pageshow', e => {
+  if(e.persisted && !reducedMotion.matches && !['#album','#letter','#paper'].includes(location.hash)
+    && scrollY < 5 && !get('dialog[open]')) enter();
+});
+document.addEventListener('WeixinJSBridgeReady', () => {
+  if(!unseal.hidden && unseal.textContent === '轻触开信' && !document.hidden) enter();
+}, {once:true});
 // On a cover drag, take over playback only after the gesture is horizontal.
 frame.addEventListener('pointerdown', e => {
   if (e.target.closest('button') || !e.isPrimary || e.button !== 0 || !Number.isFinite(film.duration)) return;
@@ -107,6 +133,7 @@ frame.addEventListener('pointermove', e => {
   }
   const t = Math.max(0,Math.min(4.45,touch.start + dx / frame.clientWidth * 6.1));
   film.currentTime = t;
+  drawProgress();
   get('#progress').style.transform = 'scaleX('+(t/4.45)+')';
 });
 function release(e){
@@ -118,7 +145,10 @@ function release(e){
   playFilm(false);
 }
 for(const name of ['pointerup','pointercancel','lostpointercapture']) frame.addEventListener(name,release);
-document.addEventListener('visibilitychange',()=>{ if(document.hidden && !skip.hidden) finish(); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && waiting) enter();
+  else if (document.hidden && !skip.hidden) finish();
+});
 
 function openSheet(dialog) {
   finish();
