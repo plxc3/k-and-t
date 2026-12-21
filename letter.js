@@ -5,155 +5,168 @@ const frame = get('#frame'), film = get('#film'), skip = get('#skip');
 const replay = get('#replay'), unseal = get('#unseal'), root = document.documentElement;
 const pageURL = get('meta[property="og:url"]').content;
 const inWeChat = /MicroMessenger/i.test(navigator.userAgent);
+if(!CSS.supports('height','100dvh')){
+  const fit=()=>frame.style.setProperty('--visible-height',window.innerHeight+'px');
+  fit(); window.addEventListener('resize',fit,{passive:true});
+}
 const ring = replay.querySelector('.elapsed');
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let version = 0, timer, tick, touch = null, waiting = false;
+const landscape = matchMedia('(min-aspect-ratio:5/6)');
+const asset = () => landscape.matches ? 'horizon' : 'prism';
+const inOpening = () => root.classList.contains('cinema');
+let version=0, timer, hint, tick, touch=null, phase='closed';
 function buttonLabel(label) {
   replay.title = replay.querySelector('span').textContent = label;
   const icon = {'暂停开场':'#pause','重播开场':'#turn'}[label] || '#play';
   replay.querySelector('use').setAttribute('href',icon);
 }
-function drawProgress() {
-  const elapsed = film.currentTime;
-  const progress = film.duration ? elapsed / film.duration : 0;
-  ring.style.strokeDashoffset = String(100 - 100 * progress);
-  frame.classList.toggle('light', elapsed < 3.05);
-  if(!film.paused && !film.ended) tick = requestAnimationFrame(drawProgress);
+function invalidate(){
+  version++;
+  clearTimeout(timer);clearTimeout(hint);cancelAnimationFrame(tick);
+  return version;
 }
-function finish() {
-  ++version;
-  waiting = false;
-  film.autoplay = false;
-  cancelAnimationFrame(tick);
-  touch = null;
-  clearTimeout(timer);
-  film.pause();
-  root.classList.remove('first');
-  frame.classList.remove('running','dragging','light');
-  ring.style.strokeDashoffset = '100';
-  skip.hidden = unseal.hidden = true;
-  replay.hidden = false;
+function paint(){
+  const elapsed=film.currentTime;
+  const progress=film.duration ? elapsed/film.duration : 0;
+  ring.style.strokeDashoffset=String(100-100*progress);
+  frame.classList.toggle('light',elapsed<1.12);
+  frame.classList.toggle('captioned',elapsed>=8.03);
+}
+function update(){
+  paint();
+  if(phase==='playing' && !film.paused && !film.ended)tick=requestAnimationFrame(update);
+}
+function selectFilm(){
+  const key=asset();
+  if(film.dataset.key===key && !film.error)return;
+  film.dataset.key=key;
+  film.poster='images/'+key+'-letter.webp';
+  film.src=key+'.mp4';
+}
+function closeLetter(){
+  invalidate();film.pause();touch=null;phase='closed';
+  window.scrollTo({top:0,behavior:'instant'});
+  root.classList.add('cinema','first');
+  frame.classList.remove('running','light','captioned','dragging');
+  unseal.querySelector('.cue span').textContent='轻触开信';
+  unseal.hidden=skip.hidden=false;replay.hidden=true;
+  skip.textContent='跳过';
+  selectFilm();
+}
+function finish(){
+  if(phase==='open')return;
+  invalidate();film.pause();touch=null;phase='open';
+  root.classList.remove('first','cinema');
+  frame.classList.remove('running','light','captioned','dragging');
+  ring.style.strokeDashoffset='100';
+  skip.hidden=unseal.hidden=true;
+  replay.hidden=false;
   buttonLabel('重播开场');
 }
-function playFilm(restart = true, auto = false) {
-  clearTimeout(timer);
-  const run = ++version;
-  waiting = false;
-  film.defaultMuted = film.muted = film.playsInline = true;
-  film.autoplay = auto;
-  cancelAnimationFrame(tick);
-  if (restart && film.currentTime > 0) film.currentTime = 0;
-  unseal.hidden = false;
-  unseal.textContent = '';
-  unseal.setAttribute('aria-label','打开请柬');
-  skip.hidden = false;
-  replay.hidden = true;
-  if (restart) root.classList.add('first');
-  if (auto) setTimeout(() => {
-    if (version === run && !unseal.hidden) unseal.textContent = '轻触开信';
-  },1800);
-  timer = setTimeout(() => {
-    if(run !== version) return;
-    finish();
-    buttonLabel('播放开场');
-  }, 8500);
-  film.play().then(() => {
-    if (run !== version) return;
-    clearTimeout(timer);
-    unseal.hidden = true;
+function playFilm(restart=true){
+  const id=invalidate();
+  const fromCover=restart || phase==='closed';
+  if(fromCover){
+    window.scrollTo({top:0,behavior:'instant'});
+    root.classList.add('first');
+    selectFilm();
+  }
+  root.classList.add('cinema');
+  phase='loading'; film.defaultMuted=film.muted=film.playsInline=true;
+  if(restart && film.currentTime>0)film.currentTime=0;
+  skip.hidden=false;
+  if(fromCover){
+    unseal.hidden=false;replay.hidden=true;
+    unseal.querySelector('.cue span').textContent='正在开信';
+  }
+  hint=setTimeout(()=>{
+    if(id===version)unseal.querySelector('.cue span').textContent='轻触重试';
+  },4500);
+  timer=setTimeout(()=>{if(id===version)finish();},13500);
+  film.play().then(()=>{
+    if(id!==version)return;
+    clearTimeout(timer);clearTimeout(hint);
+    phase='playing';unseal.hidden=true;replay.hidden=false;
     frame.classList.add('running');
-    buttonLabel('暂停开场');
     root.classList.remove('first');
-    film.autoplay = false;
-    replay.hidden = false;
-    drawProgress();
-    timer = setTimeout(finish,16000);
-  }).catch(err => {
-    if (run !== version) return;
-    clearTimeout(timer);
-    film.autoplay = false;
-    if (auto && err.name === 'NotAllowedError') {
-      unseal.textContent = '轻触开信';
-      buttonLabel('播放开场');
-      return;
-    }
-    finish();
-    buttonLabel('播放开场');
+    buttonLabel('暂停开场');
+    update();
+  }).catch(err=>{
+    if(id!==version)return;
+    if(err.name==='NotAllowedError' && fromCover)closeLetter();
+    else finish();
   });
 }
-skip.onclick = finish;
-unseal.onclick = () => playFilm();
-film.onended = finish;
-film.onerror = () => { finish(); buttonLabel('重试开场'); };
-replay.onclick = () => {
-  if(frame.classList.contains('running')) {
-    if(film.paused) playFilm(false);
-    else {
-      ++version;
-      clearTimeout(timer);
-      film.pause();
-      buttonLabel('继续播放');
-    }
-    return;
-  }
-  window.scrollTo({top:0,behavior:'instant'});
-  if (film.error) film.load();
-  playFilm();
-};
-function enter() {
-  if (document.hidden) {waiting = true;return;}
-  film.preload = 'auto';
-  playFilm(true,true);
+function pauseFilm(){
+  invalidate();film.pause();phase='paused';buttonLabel('继续播放');
 }
-if (root.classList.contains('first')) enter();
-else buttonLabel('播放开场');
-// A restored history entry can reuse the page without executing the script again.
-window.addEventListener('pageshow', e => {
-  if(e.persisted && !reducedMotion.matches && !['#album','#letter','#paper'].includes(location.hash)
-    && scrollY < 5 && !get('dialog[open]')) enter();
-});
-document.addEventListener('WeixinJSBridgeReady', () => {
-  if(!unseal.hidden && film.paused && root.classList.contains('first') && !document.hidden) enter();
-}, {once:true});
-// On a cover drag, take over playback only after the gesture is horizontal.
-frame.addEventListener('pointerdown', e => {
-  if (e.target.closest('button') || !e.isPrimary || e.button !== 0 || !Number.isFinite(film.duration)) return;
-  touch = {id:e.pointerId,x:e.clientX,y:e.clientY,active:false};
-});
-frame.addEventListener('pointermove', e => {
-  if(!touch || touch.id !== e.pointerId) return;
-  const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
-  if(!touch.active){
-    if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {touch = null; return;}
-    if (Math.abs(dx) < 10) return;
-    touch.active = true;
-    touch.start = frame.classList.contains('running') ? film.currentTime : dx > 0 ? 0 : 4.4;
-    ++version;
+skip.onclick=finish;
+unseal.onclick=()=>playFilm();
+film.onended=finish;
+film.onerror=()=>{if(phase==='loading'||phase==='playing'){finish();buttonLabel('重试开场')}};
+film.onwaiting=()=>{
+  if(phase==='playing'){
     clearTimeout(timer);
-    film.pause();
+    timer=setTimeout(()=>{if(phase==='playing'&&film.readyState<3)finish();},12000);
+  }
+};
+film.onplaying=()=>{clearTimeout(timer)};
+replay.onclick=()=>{
+  if(phase==='playing')pauseFilm();
+  else if(phase==='paused')playFilm(false);
+  else if(phase==='open')playFilm();
+};
+if(root.classList.contains('first'))closeLetter();
+else {finish();film.preload='metadata';selectFilm()}
+function onTurn(){
+  if(phase==='closed'||phase==='open')selectFilm();
+  else if(film.dataset.key!==asset()){
+    const moment=film.currentTime, hold=phase==='paused';
+    invalidate();
+    selectFilm();
+    film.currentTime=moment;
+    if(hold)paint();
+    else playFilm(false);
+  }
+}
+if(landscape.addEventListener)landscape.addEventListener('change',onTurn);
+else landscape.addListener(onTurn);
+window.addEventListener('pageshow',event=>{
+  if(event.persisted && scrollY<5 && !get('dialog[open]') && (!location.hash||location.hash==='#top'))closeLetter();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape' && inOpening())finish()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && phase==='playing')pauseFilm();
+});
+// Scrubbing is enabled after the seal has been opened. Vertical scroll stays native.
+frame.addEventListener('pointerdown',e=>{
+  if(!['open','playing','paused'].includes(phase) || e.target.closest('button,a') ||
+    !e.isPrimary || e.button!==0 || !Number.isFinite(film.duration))return;
+  touch={id:e.pointerId,x:e.clientX,y:e.clientY,active:false};
+});
+frame.addEventListener('pointermove',e=>{
+  if(!touch||touch.id!==e.pointerId)return;
+  const dx=e.clientX-touch.x,dy=e.clientY-touch.y;
+  if(!touch.active){
+    if(Math.abs(dy)>9 && Math.abs(dy)>Math.abs(dx)){touch=null;return;}
+    if(Math.abs(dx)<10)return;
+    touch.active=true;
+    touch.start=phase==='open'?(dx>0?0:8.6):film.currentTime;
+    invalidate();film.pause();phase='scrubbing';
     frame.setPointerCapture(e.pointerId);
     frame.classList.add('running','dragging');
-    skip.hidden = true;
+    root.classList.add('cinema');skip.hidden=false;
   }
-  const t = Math.max(0,Math.min(4.45,touch.start + dx / frame.clientWidth * 6.1));
-  film.currentTime = t;
-  drawProgress();
-  get('#progress').style.transform = 'scaleX('+(t/4.45)+')';
+  const t=Math.max(0,Math.min(9.45,touch.start+dx/frame.clientWidth*11.4));
+  film.currentTime=t;paint();
+  get('#progress').style.transform='scaleX('+(t/9.6)+')';
 });
 function release(e){
-  if(!touch || touch.id !== e.pointerId) return;
-  const moved = touch.active;
-  touch = null;
-  if(!moved) return;
-  frame.classList.remove('dragging');
-  playFilm(false);
+  if(!touch||touch.id!==e.pointerId)return;
+  const moved=touch.active;touch=null;
+  if(!moved)return;
+  frame.classList.remove('dragging');playFilm(false);
 }
-for(const name of ['pointerup','pointercancel','lostpointercapture']) frame.addEventListener(name,release);
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && waiting) enter();
-  else if (document.hidden && !skip.hidden) finish();
-});
-
+for(const name of ['pointerup','pointercancel','lostpointercapture'])frame.addEventListener(name,release);
 function openSheet(dialog) {
   finish();
   const note = dialog.querySelector('.feedback');

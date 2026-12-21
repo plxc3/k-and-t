@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#faf0e7">
   <meta name="robots" content="noindex,nofollow,noimageindex,noarchive">
   <meta name="referrer" content="no-referrer">
-  <title>梁可馨与张涛的婚礼请柬 · 2027.02.20</title>
+  <title>梁可馨与张涛的婚礼请柬</title>
   <meta name="description" content="我们结婚了。2027 年 2 月 20 日，星期六，广元兰欧酒店。等你来，一起拍张合照。">
   <meta property="og:title" content="梁可馨与张涛 · 我们结婚了">
   <meta property="og:description" content="2027 年 2 月 20 日，星期六。广元兰欧酒店，等你来，一起拍张合照。">
@@ -18,16 +18,18 @@
   <meta property="og:image:width" content="900">
   <meta property="og:image:height" content="900">
   <link rel="icon" href="images/kt.png">
-  <link rel="preload" href="images/envelope.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="paper.css?v=seal3">
+  <link rel="preload" as="image" href="images/prism-letter.webp" media="(max-aspect-ratio: 5/6)" fetchpriority="high">
+  <link rel="preload" as="image" href="images/horizon-letter.webp" media="(min-aspect-ratio: 5/6)" fetchpriority="high">
+  <link rel="stylesheet" href="paper.css?v=prism1">
   <script>
     document.documentElement.className = 'js';
-    if (!['#album','#letter','#paper'].includes(location.hash) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.documentElement.classList.add('first');
+    if (!['#album','#letter','#paper'].includes(location.hash)) {
+      document.documentElement.classList.add('first','cinema');
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     }
   </script>
-  <script defer src="letter.js?v=seal3" onerror="document.documentElement.className=''"></script>
+  <script defer src="letter.js?v=prism1" onerror="document.documentElement.className=''"></script>
+  <script defer src="sunlight.js?v=prism1"></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -40,15 +42,32 @@
   <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
   <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
 </svg>
-<main id="top">
-  <section class="book" aria-label="请柬">
-    <div class="cover">
-      <h1 class="visually-hidden">我们结婚了。梁可馨与张涛诚邀你在 2027 年 2 月 20 日，星期六，来到广元兰欧酒店。</h1>
-      <div id="frame" aria-label="开信见钻戒，左右拖动可以回看开场" role="group">
-        <img class="still" fetchpriority="high" src="images/cover.webp" alt="梁可馨和张涛牵手站在礼堂里，向你挥手">
-        <img class="sealed" src="images/envelope.webp" alt="" aria-hidden="true">
-        <video id="film" aria-label="打开火漆信封，钻戒框住我们牵手的瞬间" muted playsinline webkit-playsinline x5-playsinline preload="metadata" poster="images/envelope.webp" src="opening.mp4" disablepictureinpicture></video>
-        <button id="unseal" hidden>轻触开信</button>
+<header id="top" class="cover">
+  <h1 class="visually-hidden">我们结婚了。梁可馨与张涛诚邀你在 2027 年 2 月 20 日，星期六，来到广元兰欧酒店。</h1>
+  <div id="frame" aria-label="开信见钻戒，播放时可横向拖动回看" role="group">
+    <picture><source media="(min-aspect-ratio: 5/6)" srcset="images/horizon-vows.webp">
+      <img class="still" decoding="async" src="images/prism-vows.webp" alt="礼堂里，梁可馨和张涛牵手回望">
+    </picture>
+    <video id="film" aria-label="开信见钻戒，彩色玻璃舒展成钻戒，镜头穿过戒圈来到我们身边" muted playsinline webkit-playsinline x5-playsinline preload="auto" disablepictureinpicture></video>
+    <div class="titles" aria-hidden="true">
+      <span class="heading">Wedding Invitation</span>
+      <div class="lettering">
+        <p>我们结婚了</p>
+        <strong>Kexin <i>&amp;</i> Tao</strong>
+        <p class="both">梁可馨　张涛</p>
+        <p class="day">2027 年 2 月 20 日　星期六<br><span>广元兰欧酒店</span></p>
+      </div>
+    </div>
+    <div class="wrap" aria-hidden="true">
+      <picture><source media="(min-aspect-ratio: 5/6)" srcset="images/horizon-letter.webp">
+        <img class="sealed" fetchpriority="high" src="images/prism-letter.webp" alt="">
+      </picture>
+      <div class="soft-light"></div><canvas id="sun"></canvas>
+    </div>
+    <button id="unseal" hidden aria-label="轻触火漆，开启请柬">
+      <span class="cue"><i></i><span>轻触开信</span><i></i></span>
+    </button>
+    <a href="#paper" class="enter-story" aria-label="查看婚宴详情与回信"><span>读请柬</span><svg><use href="#down"/></svg></a>
         <button id="replay" class="requires-js" title="重播开场">
           <svg aria-hidden="true" viewBox="0 0 36 36">
             <circle class="track" cx="18" cy="18" r="16"/>
@@ -59,8 +78,10 @@
         </button>
         <button id="skip" hidden>跳过</button>
         <span id="progress" aria-hidden="true"></span>
-      </div>
-    </div>
+  </div>
+</header>
+<main>
+  <div class="book">
     <div class="paper" id="paper">
       <div class="actions requires-js">
         <button data-open="venue" aria-haspopup="dialog"><span>婚宴详情<svg aria-hidden="true"><use href="#flourish"/></svg></span></button>
@@ -68,9 +89,6 @@
         <svg aria-hidden="true" class="dividing"><use href="#diamond"/></svg>
         <button data-open="reply" aria-haspopup="dialog"><span>写下回信<svg aria-hidden="true"><use href="#flourish"/></svg></span></button>
       </div>
-      <nav class="links" aria-label="浏览请柬">
-        <a href="#album" class="album-link">翻看相册<svg><use href="#down"/></svg></a>
-      </nav>
       <article id="letter">
         <img src="images/wax.webp" class="wax" alt="K 和 T 的火漆印">
         <h2><img src="images/dear.webp" class="dear" alt="亲爱的你"></h2>
@@ -80,7 +98,6 @@
         <a class="mobile-album" href="#album">翻看相册<svg><use href="#down"/></svg></a>
       </article>
     </div>
-  </section>
   <section id="album" aria-label="两个人的相册">
     <h2><img class="album-title" src="images/album.webp" alt="我们的相册"></h2>
     <div class="prints">
@@ -90,6 +107,7 @@
     </div>
     <button class="show-all requires-js" data-photo="0">翻看全部 8 张<svg><use href="#next"/></svg></button>
   </section>
+  </div>
   <footer>
     <button class="wave" data-photo="7"><img src="images/photo-8.webp" loading="lazy" width="960" height="1439" alt="我们俩向你挥手"></button>
     <div class="farewell">
