@@ -4,6 +4,7 @@ const all = selector => document.querySelectorAll(selector);
 const frame = get('#frame'), film = get('#film'), skip = get('#skip');
 const replay = get('#replay'), unseal = get('#unseal'), root = document.documentElement;
 const pageURL = get('meta[property="og:url"]').content;
+const inWeChat = /MicroMessenger/i.test(navigator.userAgent);
 const ring = replay.querySelector('.elapsed');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let version = 0, timer, tick, touch = null, waiting = false;
@@ -48,6 +49,9 @@ function playFilm(restart = true, auto = false) {
   skip.hidden = false;
   replay.hidden = true;
   if (restart) root.classList.add('first');
+  if (auto) setTimeout(() => {
+    if (version === run && !unseal.hidden) unseal.textContent = '轻触开信';
+  },1800);
   timer = setTimeout(() => {
     if(run !== version) return;
     finish();
@@ -109,7 +113,7 @@ window.addEventListener('pageshow', e => {
     && scrollY < 5 && !get('dialog[open]')) enter();
 });
 document.addEventListener('WeixinJSBridgeReady', () => {
-  if(!unseal.hidden && unseal.textContent === '轻触开信' && !document.hidden) enter();
+  if(!unseal.hidden && film.paused && root.classList.contains('first') && !document.hidden) enter();
 }, {once:true});
 // On a cover drag, take over playback only after the gesture is horizontal.
 frame.addEventListener('pointerdown', e => {
@@ -154,13 +158,24 @@ function openSheet(dialog) {
   finish();
   const note = dialog.querySelector('.feedback');
   if(note) note.textContent = '';
-  dialog.showModal();
+  if (typeof dialog.showModal === 'function') dialog.showModal();
+  else {
+    dialog.setAttribute('open','');
+    document.body.classList.add('sheet-open');
+    dialog.querySelector('.close').focus();
+  }
   dialog.scrollTop = 0;
 }
 all('[data-open]').forEach(button => {
   button.onclick = () => openSheet(document.getElementById(button.dataset.open));
 });
 all('dialog').forEach(dialog => {
+  if(typeof dialog.showModal !== 'function') {
+    dialog.close = () => {
+      dialog.removeAttribute('open');
+      document.body.classList.remove('sheet-open');
+    };
+  }
   dialog.querySelector('.close').onclick = () => dialog.close();
   dialog.addEventListener('click',e=>{
     if (e.target !== dialog) return;
@@ -226,17 +241,36 @@ async function copyText(str, feedback, done, fallback) {
   return ok;
 }
 get('#copy-place').onclick = () => copyText(get('#venue strong').textContent,get('#venue .feedback'),'已复制酒店名称','请长按酒店名称进行复制');
+if(inWeChat) {
+  get('#venue .note').insertAdjacentHTML('afterend',
+    '<p class="note calendar-help">若无法保存日历，请点右上角「···」<br>用手机浏览器打开请柬后再保存。</p>');
+}
 get('#calendar').onclick = () => {
-  get('#venue .feedback').textContent = '若微信未打开日历，请用手机浏览器打开此页再保存。';
+  get('#venue .feedback').textContent = inWeChat ? '' : '若未打开日历，可在下载后打开日历文件。';
 };
+const shareSheet = get('#share-sheet');
+function showCard() {
+  const image = get('#invite-card');
+  if (!image.hasAttribute('src')) {
+    image.onerror = () => {
+      image.hidden = true;
+      get('#share-sheet .note').textContent = '图片暂时未载入，可以复制链接分享。';
+    };
+    image.src = 'images/invite-card.jpg';
+  }
+  openSheet(shareSheet);
+}
+get('#copy-link').onclick = () => copyText(pageURL,get('#share-sheet .feedback'),
+  '请柬链接已复制。','长按复制 '+pageURL);
 get('#share').onclick = async () => {
   const note = get('#shared');
   note.textContent = '';
+  if(inWeChat) return showCard();
   if(navigator.share){
     try {await navigator.share({title:document.title,url:pageURL});return;}
     catch(err){if(err.name==='AbortError')return;}
   }
-  await copyText(pageURL,note,'已复制请柬链接，粘贴即可分享。','请长按复制链接 '+pageURL);
+  if(!await copyText(pageURL,note,'已复制请柬链接，粘贴即可分享。','')) showCard();
 };
 
 const rsvp = get('#rsvp'), people = get('#people'), guest = get('#guest');

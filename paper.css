@@ -94,8 +94,16 @@ footer{padding:55px 0 max(16px,env(safe-area-inset-bottom));display:flex;align-i
 .farewell>p:not(.feedback){font-size:17px;letter-spacing:.08em}
 .signed{margin:37px auto;width:min(220px,54%)}
 .farewell nav{margin:6px auto}
-@media (max-width:759px) and (min-height:540px){
- #frame{max-width:max(268px,calc((100svh - 110px)*.5625))}
+@media (max-width:759px) and (min-height:450px){
+ #frame{max-width:max(222px,calc((100vh - 103px)*.5625));max-width:max(222px,calc((100svh - 103px)*.5625))}
+}
+@media (max-height:559px) and (orientation:portrait){
+ .paper>.actions{margin-top:10px}
+ .paper .actions :is(button,a){min-height:48px}
+ .seal-link img{width:46px}
+ #frame #skip{width:46px;font-size:13px}
+ #frame #replay{left:0}
+ #replay svg{width:28px;height:28px}
 }
 @media (min-width:760px){
  body{padding:max(24px,4.5svh) 0 8svh}
@@ -144,7 +152,12 @@ footer{padding:55px 0 max(16px,env(safe-area-inset-bottom));display:flex;align-i
  .prints button:hover,.wave:hover{transform:translateY(-4px) rotate(0deg);z-index:1}
 }
 html:has(dialog[open]){overflow:hidden}
-dialog{color:var(--ink);width:min(92vw,425px);max-width:none;max-height:92svh;padding:42px 24px 22px;overscroll-behavior:contain;background:var(--sheet);border:0;box-shadow:0 22px 100px #2e171766}
+dialog:not([open]){display:none}
+body.sheet-open{overflow:hidden}
+body.sheet-open:before{content:"";position:fixed;inset:0;background:#271512bd;z-index:10}
+body.sheet-open dialog[open]{position:fixed;inset:0;margin:auto;height:fit-content;overflow:auto;z-index:11}
+body.sheet-open #lightbox[open]{height:100%;background:#1c1312f7}
+dialog{color:var(--ink);width:min(92vw,425px);max-width:none;max-height:92vh;max-height:92svh;padding:42px 24px 22px;overscroll-behavior:contain;background:var(--sheet);border:0;box-shadow:0 22px 100px #2e171766}
 dialog[open]{animation:unfold .24s ease-out}
 dialog::backdrop{background:#2715129c;backdrop-filter:blur(5px)}
 @keyframes unfold{from{opacity:.1;transform:translateY(12px)}}
@@ -157,6 +170,13 @@ dialog .seal{margin:0 auto 20px;width:60px}
 #venue .actions{width:100%}
 #venue .actions :is(a,button){min-height:48px;font-size:16px;letter-spacing:.055em}
 .note{font:14px/1.7 var(--ui);color:#674b44;margin:14px 0 22px}
+#venue .calendar-help{margin:0 auto 12px;font-size:13px}
+#share-sheet{padding:45px 16px 12px;width:min(94vw,420px)}
+#invite-card{height:min(61vh,124vw);height:min(61svh,124vw);object-fit:contain;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
+#share-sheet .note{margin:11px 0 0;font-size:14px}
+#share-sheet .wide{min-height:46px}
+#share-sheet .feedback{margin:0;user-select:text;-webkit-user-select:text}
+#venue strong,#message,.feedback{-webkit-user-select:text;user-select:text}
 .feedback{color:var(--wax);font:14px/1.6 var(--ui);min-height:1.6em;margin-top:12px;overflow-wrap:anywhere}
 .farewell .feedback{min-height:0;margin:0;max-width:100%}
 #rsvp{font:15px/1.6 var(--ui);text-align:left}

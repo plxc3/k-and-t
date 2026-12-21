@@ -19,7 +19,7 @@
   <meta property="og:image:height" content="900">
   <link rel="icon" href="images/kt.png">
   <link rel="preload" href="images/envelope.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="paper.css?v=seal2">
+  <link rel="stylesheet" href="paper.css?v=seal3">
   <script>
     document.documentElement.className = 'js';
     if (!['#album','#letter','#paper'].includes(location.hash) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -27,7 +27,7 @@
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     }
   </script>
-  <script defer src="letter.js?v=seal2" onerror="document.documentElement.className=''"></script>
+  <script defer src="letter.js?v=seal3" onerror="document.documentElement.className=''"></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -139,6 +139,14 @@
     <button type="submit" class="wide"><span>复制回信<svg aria-hidden="true"><use href="#flourish"/></svg></span></button>
     <p class="feedback" role="status"></p>
   </form>
+</dialog>
+<dialog id="share-sheet" aria-labelledby="share-title">
+  <button class="close" aria-label="关闭分享卡"><svg><use href="#close"/></svg></button>
+  <h2 class="visually-hidden" id="share-title">婚礼请柬分享卡</h2>
+  <img id="invite-card" alt="梁可馨与张涛的婚期卡，2027 年 2 月 20 日，广元兰欧酒店。识别右下方二维码打开请柬。" width="864" height="1328">
+  <p class="note">长按图片保存，或复制链接分享</p>
+  <button id="copy-link" class="wide"><span>复制请柬链接<svg aria-hidden="true"><use href="#flourish"/></svg></span></button>
+  <p class="feedback" role="status"></p>
 </dialog>
 <dialog id="lightbox" aria-label="婚纱相册">
   <button class="close" aria-label="关闭相册"><svg><use href="#close"/></svg></button>
