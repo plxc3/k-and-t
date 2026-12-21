@@ -1,0 +1,244 @@
+'use strict';
+const get = selector => document.querySelector(selector);
+const all = selector => document.querySelectorAll(selector);
+const frame = get('#frame'), film = get('#film'), skip = get('#skip');
+const replay = get('#replay'), unseal = get('#unseal'), root = document.documentElement;
+const pageURL = get('meta[property="og:url"]').content;
+function buttonLabel(label) {
+  replay.querySelector('span').textContent = label;
+  replay.querySelector('use').setAttribute('href', label === '暂停开场' ? '#pause' : '#play');
+}
+let version = 0, timer, touch = null;
+
+function markSeen() {
+  try { sessionStorage.setItem('kt.opened','1'); } catch {}
+}
+function finish() {
+  ++version;
+  touch = null;
+  clearTimeout(timer);
+  film.pause();
+  root.classList.remove('first');
+  frame.classList.remove('running','dragging');
+  skip.hidden = unseal.hidden = true;
+  buttonLabel('重播开场');
+}
+function playFilm(restart = true, auto = false) {
+  clearTimeout(timer);
+  const run = ++version;
+  film.muted = true;
+  if (restart && film.currentTime > 0) film.currentTime = 0;
+  unseal.hidden = false;
+  unseal.textContent = '';
+  unseal.setAttribute('aria-label','打开请柬');
+  skip.hidden = false;
+  buttonLabel('跳过开场');
+  if (restart) root.classList.add('first');
+  timer = setTimeout(() => {
+    if(run !== version) return;
+    finish();
+    buttonLabel('播放开场');
+  }, 8500);
+  film.play().then(() => {
+    if (run !== version) return;
+    clearTimeout(timer);
+    unseal.hidden = true;
+    frame.classList.add('running');
+    buttonLabel('暂停开场');
+    root.classList.remove('first');
+    markSeen();
+    timer = setTimeout(finish,16000);
+  }).catch(err => {
+    if (run !== version) return;
+    clearTimeout(timer);
+    if (auto && err.name === 'NotAllowedError') {
+      unseal.textContent = '轻触开信';
+      buttonLabel('播放开场');
+      return;
+    }
+    finish();
+    buttonLabel('播放开场');
+  });
+}
+skip.onclick = () => { markSeen(); finish(); };
+unseal.onclick = () => playFilm();
+film.onended = finish;
+film.onerror = () => { finish(); buttonLabel('重试开场'); };
+replay.onclick = () => {
+  if(frame.classList.contains('running')) {
+    if(film.paused) playFilm(false);
+    else {
+      ++version;
+      clearTimeout(timer);
+      film.pause();
+      buttonLabel('继续播放');
+    }
+    return;
+  }
+  if(!skip.hidden && unseal.textContent !== '轻触开信') return skip.click();
+  window.scrollTo({top:0,behavior:'instant'});
+  if (film.error) film.load();
+  playFilm();
+};
+if (root.classList.contains('first')) playFilm(true,true);
+else {
+  buttonLabel('播放开场');
+  if(!navigator.connection?.saveData) film.preload = 'metadata';
+}
+// On a cover drag, take over playback only after the gesture is horizontal.
+frame.addEventListener('pointerdown', e => {
+  if (e.target.closest('button') || !e.isPrimary || e.button !== 0 || !Number.isFinite(film.duration)) return;
+  touch = {id:e.pointerId,x:e.clientX,y:e.clientY,active:false};
+});
+frame.addEventListener('pointermove', e => {
+  if(!touch || touch.id !== e.pointerId) return;
+  const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+  if(!touch.active){
+    if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {touch = null; return;}
+    if (Math.abs(dx) < 10) return;
+    touch.active = true;
+    touch.start = frame.classList.contains('running') ? film.currentTime : dx > 0 ? 0 : 4.4;
+    ++version;
+    clearTimeout(timer);
+    film.pause();
+    frame.setPointerCapture(e.pointerId);
+    frame.classList.add('running','dragging');
+    skip.hidden = true;
+  }
+  const t = Math.max(0,Math.min(4.45,touch.start + dx / frame.clientWidth * 6.1));
+  film.currentTime = t;
+  get('#progress').style.transform = 'scaleX('+(t/4.45)+')';
+});
+function release(e){
+  if(!touch || touch.id !== e.pointerId) return;
+  const moved = touch.active;
+  touch = null;
+  if(!moved) return;
+  frame.classList.remove('dragging');
+  playFilm(false);
+}
+for(const name of ['pointerup','pointercancel','lostpointercapture']) frame.addEventListener(name,release);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && !skip.hidden) finish(); });
+
+function openSheet(dialog) {
+  finish();
+  const note = dialog.querySelector('.feedback');
+  if(note) note.textContent = '';
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+all('[data-open]').forEach(button => {
+  button.onclick = () => openSheet(document.getElementById(button.dataset.open));
+});
+all('dialog').forEach(dialog => {
+  dialog.querySelector('.close').onclick = () => dialog.close();
+  dialog.addEventListener('click',e=>{
+    if (e.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) dialog.close();
+  });
+});
+all('a[href^="#"]').forEach(a => a.addEventListener('click',finish));
+
+const captions = [
+  '树荫下，张涛牵着可馨转了个圈','花束旁，两个人靠在一起',
+  '白玫瑰旁，两个人轻轻闭上眼睛','白纱与黑西装，牵起的手',
+  '并肩而坐，可馨举着捧花','礼堂里，我们牵着手回头',
+  '花瓣飘落，礼堂里相视而笑','我们俩向你挥手'
+];
+const box = get('#lightbox'), photo = get('#large');
+let index = 0, swipe = null;
+function display(i) {
+  index = (i + captions.length) % captions.length;
+  photo.alt = captions[index];
+  photo.src = 'images/photo-'+(index+1)+'.webp';
+  get('#position').textContent = (index+1)+' / '+captions.length;
+}
+all('[data-photo]').forEach(button => {
+  button.onclick = () => {display(Number(button.dataset.photo)); openSheet(box);};
+});
+get('#prev').onclick = () => display(index-1);
+get('#nextPhoto').onclick = () => display(index+1);
+box.onkeydown = e => {
+  if(e.key === 'ArrowLeft') display(index-1);
+  if(e.key === 'ArrowRight') display(index+1);
+};
+const stage = get('#picture');
+stage.onpointerdown = e => {
+  if(!e.isPrimary){swipe=null;return;}
+  stage.setPointerCapture(e.pointerId);
+  swipe={x:e.clientX,y:e.clientY,background:e.target===stage};
+};
+stage.onpointercancel = () => {swipe=null;};
+stage.onpointerup = e => {
+  if(!swipe) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+  if(Math.abs(dx)>36 && Math.abs(dx)>Math.abs(dy)) display(index+(dx<0?1:-1));
+  else if(swipe.background && Math.abs(dx)+Math.abs(dy)<8) box.close();
+  swipe = null;
+};
+
+async function copyText(str, feedback, done, fallback) {
+  let ok = false;
+  try {await navigator.clipboard.writeText(str); ok = true;}
+  catch {
+    const tmp = document.createElement('textarea');
+    tmp.value = str;
+    tmp.style.cssText = 'position:fixed;opacity:0;top:0;left:0;width:2px;height:2px';
+    tmp.readOnly = true;
+    feedback.parentElement.appendChild(tmp);
+    tmp.select();
+    tmp.setSelectionRange(0,str.length);
+    try{ok = document.execCommand('copy');}catch{}
+    tmp.remove();
+  }
+  feedback.textContent = ok ? done : fallback;
+  return ok;
+}
+get('#copy-place').onclick = () => copyText(get('#venue strong').textContent,get('#venue .feedback'),'已复制酒店名称','请长按酒店名称进行复制');
+get('#calendar').onclick = () => {
+  get('#venue .feedback').textContent = '若微信未打开日历，请用手机浏览器打开此页再保存。';
+};
+get('#share').onclick = async () => {
+  const note = get('#shared');
+  note.textContent = '';
+  if(navigator.share){
+    try {await navigator.share({title:document.title,url:pageURL});return;}
+    catch(err){if(err.name==='AbortError')return;}
+  }
+  await copyText(pageURL,note,'已复制请柬链接，粘贴即可分享。','请长按复制链接 '+pageURL);
+};
+
+const rsvp = get('#rsvp'), people = get('#people'), guest = get('#guest');
+const message = get('#message'), statusLine = get('#reply .feedback');
+const count = () => Math.max(1,Math.min(99,Math.trunc(Number(people.value))||1));
+function compose(){
+  const attendance = rsvp.elements.attend.value;
+  get('#group').hidden = attendance !== 'yes';
+  people.disabled = attendance !== 'yes';
+  get('#less').disabled = count() <= 1;
+  get('#more').disabled = count() >= 99;
+  const who = guest.value.trim();
+  const answer = {
+    yes:count() === 1 ? '2 月 20 日我会来，婚礼见！' : '2 月 20 日我们一共 '+count()+' 人来，婚礼见！',
+    later:'2 月 20 日的安排我稍后再确认，祝你们新婚快乐！',
+    no:'很遗憾这次不能到场，祝你们新婚快乐，长长久久！'
+  };
+  message.value = '可馨、张涛，'+(who ? '我是'+who+'。' : '')+answer[attendance];
+  statusLine.textContent = '';
+}
+function setCount(n) {people.value = n; compose();}
+get('#less').onclick = () => setCount(count()-1);
+get('#more').onclick = () => setCount(count()+1);
+people.onchange = () => setCount(count());
+rsvp.oninput = e => {
+  statusLine.textContent = '';
+  if(e.target !== message) compose();
+};
+rsvp.onsubmit = async e => {
+  e.preventDefault();
+  if(!message.value.trim()){statusLine.textContent='请先写下回信。';message.focus();return;}
+  const success = await copyText(message.value.trim(),statusLine,'回信已复制，请回到微信粘贴并发送。','请长按上方回信，选择复制。');
+  if(!success) {message.focus();message.select();}
+};
+compose();
